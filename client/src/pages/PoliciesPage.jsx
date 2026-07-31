@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api } from '../api/client.js';
 import { Badge, Modal, Field, useToast, Toggle, Table, statusTone } from '../components/ui.jsx';
 
@@ -46,6 +46,12 @@ function FlowRule({ rule, groups, onChange, onRemove }) {
   );
 }
 
+const UNLANG_SUGGESTIONS = [
+  'if (', 'elsif (', 'else {', 'update reply {', 'update request {', 'update control {', 'update config {',
+  'policy ', 'return', 'reject', 'noop', 'Tunnel-Type', 'Tunnel-Medium-Type', 'Tunnel-Private-Group-Id',
+  'Filter-Id', 'User-Name', 'NAS-Port-Type', 'Message-Authenticator',
+];
+
 function PolicyEditor({ policy, onClose, onSaved }) {
   const [form, setForm] = useState(policy ? {
     ...policy, rules: policy.rules || [], mode: policy.mode || 'basic',
@@ -54,9 +60,50 @@ function PolicyEditor({ policy, onClose, onSaved }) {
   const [dryRun, setDryRun] = useState(null);
   const [dryForm, setDryForm] = useState({ username: 'jdoe', group: 'Guests', nas_ip: '10.0.20.5' });
   const [validation, setValidation] = useState(null);
+  const [ac, setAc] = useState(null);
+  const codeRef = useRef(null);
+  const preRef = useRef(null);
   const toast = useToast();
 
   useEffect(() => { api('/groups').then(setGroups).catch(() => {}); }, []);
+
+  useEffect(() => {
+    if (form.mode !== 'advanced' || !form.code) return;
+    const t = setTimeout(async () => {
+      const r = await api('/policies/validate', { method: 'POST', body: JSON.stringify({ code: form.code }) }).catch(() => null);
+      if (r) setValidation(r);
+    }, 350);
+    return () => clearTimeout(t);
+  }, [form.code, form.mode]);
+
+  const onCodeChange = (e) => {
+    const v = e.target.value;
+    setForm(f => ({ ...f, code: v }));
+    const caret = e.target.selectionStart ?? v.length;
+    const start = v.lastIndexOf(' ', caret - 1) + 1;
+    const word = v.slice(start, caret);
+    if (word.trim().length >= 2) {
+      const list = UNLANG_SUGGESTIONS.filter(s => s.toLowerCase().startsWith(word.toLowerCase()));
+      setAc(list.length ? { start, end: caret, list } : null);
+    } else setAc(null);
+  };
+
+  const insertAc = (s) => {
+    if (!ac) return;
+    const v = form.code;
+    const inserted = s + (/\s$/.test(s) ? '' : ' ');
+    setForm(f => ({ ...f, code: v.slice(0, ac.start) + inserted + v.slice(ac.end) }));
+    requestAnimationFrame(() => {
+      const el = codeRef.current;
+      if (el) { const pos = ac.start + inserted.length; el.focus(); el.setSelectionRange(pos, pos); }
+    });
+    setAc(null);
+  };
+
+  const onCodeKey = (e) => {
+    if (ac && (e.key === 'Enter' || e.key === 'Tab')) { e.preventDefault(); insertAc(ac.list[0]); }
+    if (ac && e.key === 'Escape') setAc(null);
+  };
 
   const updateRule = (i, rule) => {
     const rules = [...form.rules];
@@ -128,12 +175,20 @@ function PolicyEditor({ policy, onClose, onSaved }) {
       ) : (
         <div className="field mt">
           <label>unlang source</label>
-          <div style={{ position: 'relative', border: '1px solid var(--border)', borderRadius: 7, overflow: 'hidden' }}>
-            <textarea className="input" style={{ fontFamily: 'var(--mono)', fontSize: 12.5, lineHeight: 1.6, minHeight: 280, border: 'none', borderRadius: 0, background: '#070a0f' }}
-              value={form.code} spellCheck={false}
-              onChange={(e) => setForm(f => ({ ...f, code: e.target.value }))} />
+          <div className="code-wrap" style={{ border: '1px solid var(--border)', borderRadius: 7, overflow: 'visible' }}>
+            <pre ref={preRef} className="code-pre" aria-hidden="true">
+              <code dangerouslySetInnerHTML={{ __html: highlight(form.code) || '&nbsp;' }} />
+            </pre>
+            <textarea ref={codeRef} className="code-editor" value={form.code} spellCheck={false}
+              onScroll={(e) => { preRef.current.scrollTop = e.target.scrollTop; preRef.current.scrollLeft = e.target.scrollLeft; }}
+              onChange={onCodeChange} onKeyDown={onCodeKey} />
           </div>
-          <div className="hint">Native unlang policy language — syntax highlighting + real-time validation. Safe-reload will run <span className="mono">radiusd -s</span> and verify post-reload health.</div>
+          {ac && (
+            <div className="ac-list">
+              {ac.list.map(s => <button key={s} className="ac-item" onClick={() => insertAc(s)}>{s}</button>)}
+            </div>
+          )}
+          <div className="hint">Native unlang policy language — syntax highlighting, live validation and <span className="kbd-key">Enter</span> auto-complete. Safe-reload will run <span className="mono">radiusd -s</span> and verify post-reload health.</div>
         </div>
       )}
 
@@ -179,21 +234,51 @@ export default function PoliciesPage() {
   const [policies, setPolicies] = useState([]);
   const [editing, setEditing] = useState(null);
   const [showNew, setShowNew] = useState(false);
+  const [reloading, setReloading] = useState(false);
+  const [reloadStage, setReloadStage] = useState('');
   const toast = useToast();
   const load = () => api('/policies').then(setPolicies).catch(() => {});
   useEffect(() => { load(); }, []);
+
+  const reload = async () => {
+    if (reloading) return;
+    setReloading(true);
+    setReloadStage('Restarting radiusd…');
+    try {
+      await api('/service/restart', { method: 'POST' });
+      setReloadStage('Verifying post-reload health…');
+      let ok = false;
+      for (let i = 0; i < 5 && !ok; i++) {
+        await new Promise(r => setTimeout(r, 400));
+        const h = await api('/health').catch(() => null);
+        if (h && h.service === 'running') ok = true;
+      }
+      toast(ok ? 'radiusd reloaded cleanly — health verified' : 'radiusd restarted, health pending', ok ? 'success' : 'error');
+      load();
+    } catch (e) {
+      toast(e.message, 'error');
+    } finally {
+      setReloading(false);
+      setReloadStage('');
+    }
+  };
 
   return (
     <div>
       <div className="page-head">
         <div><h1>Policies & Routing</h1><div className="sub">Visual unlang builder, VLAN mapping and routing rules</div></div>
         <div className="actions">
-          <button className="btn" onClick={() => {
-            api('/service/restart').then(() => toast('radiusd reloaded cleanly', 'success')).catch(() => {});
-          }}>⟳ Save & Reload</button>
+          <button className="btn" onClick={reload} disabled={reloading}>⟳ Save & Reload</button>
+          {reloading && <span className="muted" style={{ fontSize: 12.5 }}>{reloadStage}</span>}
           <button className="btn primary" onClick={() => setShowNew(true)}>+ New Policy</button>
         </div>
       </div>
+
+      {reloading && (
+        <div className="bar-track mb" style={{ marginTop: -8 }}>
+          <div className="bar-fill" style={{ width: '60%', background: 'var(--blue)', animation: 'slidein 1.2s ease infinite alternate' }} />
+        </div>
+      )}
 
       <div className="grid c3">
         {policies.map(p => (

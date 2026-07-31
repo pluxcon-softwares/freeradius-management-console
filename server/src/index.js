@@ -53,6 +53,41 @@ app.get('/api/health', (req, res) => {
   res.json({ ok: true, service: engine.serviceState.status, activeSessions: engine.activeSessions.size });
 });
 
+app.get(['/metrics', '/api/metrics'], (req, res) => {
+  const nodes = db.prepare('SELECT name, load_pct, memory_pct FROM cluster_nodes').all();
+  const lines = [
+    '# HELP freeradius_requests_total RADIUS requests received (window)',
+    '# TYPE freeradius_requests_total counter',
+    `freeradius_requests_total ${engine.counter.requests}`,
+    '# HELP freeradius_accepts_total RADIUS Access-Accept responses (window)',
+    '# TYPE freeradius_accepts_total counter',
+    `freeradius_accepts_total ${engine.counter.accepts}`,
+    '# HELP freeradius_rejects_total RADIUS Access-Reject responses (window)',
+    '# TYPE freeradius_rejects_total counter',
+    `freeradius_rejects_total ${engine.counter.rejects}`,
+    '# HELP freeradius_challenges_total RADIUS Access-Challenge responses (window)',
+    '# TYPE freeradius_challenges_total counter',
+    `freeradius_challenges_total ${engine.counter.challenges}`,
+    '# HELP freeradius_active_sessions Current concurrent authenticated sessions',
+    '# TYPE freeradius_active_sessions gauge',
+    `freeradius_active_sessions ${engine.activeSessions.size}`,
+    '# HELP freeradius_up Whether the radiusd service is running',
+    '# TYPE freeradius_up gauge',
+    `freeradius_up ${engine.serviceState.status === 'running' ? 1 : 0}`,
+    '# HELP freeradius_uptime_seconds radiusd process uptime in seconds',
+    '# TYPE freeradius_uptime_seconds gauge',
+    `freeradius_uptime_seconds ${Math.floor((Date.now() - engine.serviceState.startedAt) / 1000)}`,
+    '# HELP freeradius_cluster_node_load Cluster node load percentage',
+    '# TYPE freeradius_cluster_node_load gauge',
+    ...nodes.map(n => `freeradius_cluster_node_load{node="${n.name}"} ${n.load_pct}`),
+    '# HELP freeradius_cluster_node_memory Cluster node memory percentage',
+    '# TYPE freeradius_cluster_node_memory gauge',
+    ...nodes.map(n => `freeradius_cluster_node_memory{node="${n.name}"} ${n.memory_pct}`),
+  ];
+  res.setHeader('Content-Type', 'text/plain; version=0.0.4; charset=utf-8');
+  res.send(lines.join('\n'));
+});
+
 const CLIENT_DIST = path.join(__dirname, '..', '..', 'client', 'dist');
 if (fs.existsSync(CLIENT_DIST)) {
   app.use(express.static(CLIENT_DIST));

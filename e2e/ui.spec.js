@@ -229,6 +229,37 @@ test.describe('Policies & Routing', () => {
     await page.locator('.modal button.btn.primary', { hasText: 'Create' }).click();
     await expect(page.locator('.toast')).toContainText('Policy saved');
   });
+
+  test('advanced mode: live unlang validation + autocomplete', async ({ page }) => {
+    await page.goto('/policies');
+    await page.locator('button', { hasText: 'New Policy' }).click();
+    await page.locator('.modal button', { hasText: 'Advanced (unlang)' }).click();
+    const editor = page.locator('.modal .code-editor');
+    await expect(editor).toBeVisible();
+
+    await editor.fill('policy e2e {\n    if (User-Name\n        update reply {\n        }\n}');
+    await expect(page.locator('.modal', { hasText: 'errors' })).toBeVisible();
+
+    await editor.fill('policy e2e {\n    update reply {\n        Tunnel-Type = 13\n    }\n}');
+    await expect(page.locator('.modal', { hasText: 'Syntax valid' })).toBeVisible();
+
+    await editor.fill('update');
+    await expect(page.locator('.ac-list .ac-item', { hasText: 'update reply {' })).toBeVisible();
+    await page.locator('.ac-list .ac-item', { hasText: 'update reply {' }).click();
+    await expect(editor).toHaveValue(/update reply \{/);
+  });
+
+  test('save & reload restarts service with progress + health verification', async ({ page }) => {
+    await page.goto('/policies');
+    const reloadBtn = page.locator('button', { hasText: 'Save & Reload' });
+    await expect(reloadBtn).toBeEnabled();
+    await reloadBtn.click();
+    await expect(reloadBtn).toBeDisabled();
+    await expect(page.locator('.bar-track')).toBeVisible();
+    await expect(page.locator('.toast')).toContainText('radiusd reloaded cleanly', { timeout: 15000 });
+    await expect(reloadBtn).toBeEnabled();
+    await expect(page.locator('.status-pill', { hasText: /running/i })).toContainText(/running/i);
+  });
 });
 
 test.describe('Certificates (PKI)', () => {
@@ -372,6 +403,9 @@ test.describe('System Settings', () => {
     await expect(page.locator('h3', { hasText: 'Roles (RBAC)' })).toBeVisible();
     await expect(page.locator('h3', { hasText: 'Audit Activity' })).toBeVisible();
     await expect(page.locator('text=policy.update')).toBeVisible();
+
+    await page.locator('.tab', { hasText: 'Telemetry' }).click();
+    await expect(page.locator('h3', { hasText: 'Telemetry & Integrations' })).toBeVisible();
   });
 
   test('generate API key flow', async ({ page }) => {
@@ -382,5 +416,13 @@ test.describe('System Settings', () => {
     await page.locator('.modal button.btn.primary', { hasText: 'Generate' }).click();
     await expect(page.locator('.modal', { hasText: 'Key generated' })).toBeVisible();
     await expect(page.locator('.modal .mono', { hasText: 'fr_' })).toBeVisible();
+  });
+
+  test('telemetry tab shows Prometheus scrape preview', async ({ page }) => {
+    await page.goto('/settings');
+    await page.locator('.tab', { hasText: 'Telemetry' }).click();
+    await expect(page.locator('.card input.mono.flex1')).toHaveValue(/\/metrics$/);
+    await expect(page.locator('.log-console')).toContainText('freeradius_accepts_total');
+    await expect(page.locator('.log-console')).toContainText('freeradius_up');
   });
 });

@@ -355,6 +355,22 @@ test.describe('Service', () => {
     const after = await (await request.get('/api/service/status')).json();
     expect(after.status).toBe('running');
   });
+
+  test('metrics endpoint exposes Prometheus text counters', async ({ request }) => {
+    const res = await request.get('/metrics');
+    expect(res.headers()['content-type']).toContain('text/plain');
+    const body = await res.text();
+    expect(body).toContain('# TYPE freeradius_requests_total counter');
+    expect(body).toMatch(/^freeradius_accepts_total \d+$/m);
+    expect(body).toMatch(/^freeradius_active_sessions \d+$/m);
+    expect(body).toMatch(/^freeradius_up [01]$/m);
+    expect(body).toMatch(/^freeradius_uptime_seconds \d+$/m);
+    expect(body).toMatch(/^freeradius_cluster_node_load\{node="[^"]+"\} \d+(?:\.\d+)?$/m);
+    expect(body).toMatch(/^freeradius_cluster_node_memory\{node="[^"]+"\} \d+(?:\.\d+)?$/m);
+
+    const viaApi = await request.get('/api/metrics');
+    expect(await viaApi.text()).toContain('freeradius_rejects_total');
+  });
 });
 
 test.describe('Accounting', () => {

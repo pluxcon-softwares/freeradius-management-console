@@ -180,6 +180,39 @@ function RbacPanel() {
   );
 }
 
+function TelemetryPanel() {
+  const [metrics, setMetrics] = useState('…');
+  const [scrapedAt, setScrapedAt] = useState(null);
+  const [copied, setCopied] = useState(false);
+  const toast = useToast();
+  const load = async () => {
+    const t = await api('/metrics');
+    setMetrics(t);
+    setScrapedAt(new Date());
+  };
+  useEffect(() => { load(); }, []);
+  return (
+    <div className="card">
+      <div className="spread mb"><h3>Telemetry & Integrations</h3><Badge tone="green" dot>Prometheus</Badge></div>
+      <p className="muted" style={{ fontSize: 13, margin: '0 0 12px' }}>FreeRADIUS counters exposed in Prometheus text format — scrape with Prometheus, Telegraf or Grafana Alloy (status-server simulation).</p>
+      <Field label="Scrape endpoint">
+        <div className="row">
+          <input className="input mono flex1" readOnly value={`${location.origin}/metrics`} onFocus={(e) => e.target.select()} />
+          <button className="btn sm" onClick={async () => {
+            try { await navigator.clipboard.writeText(`${location.origin}/metrics`); setCopied(true); setTimeout(() => setCopied(false), 1200); }
+            catch { toast('Clipboard unavailable — copy the URL manually', 'warn'); }
+          }}>{copied ? '✓ Copied' : 'Copy'}</button>
+        </div>
+      </Field>
+      <div className="row mb">
+        <button className="btn sm" onClick={load}>⟳ Refresh preview</button>
+        <span className="faint" style={{ fontSize: 12 }}>{scrapedAt ? `last scraped ${fmtTime(scrapedAt.toISOString())}` : ''}</span>
+      </div>
+      <pre className="log-console" style={{ maxHeight: 340 }}>{metrics}</pre>
+    </div>
+  );
+}
+
 export default function SettingsPage() {
   const [tab, setTab] = useState('nodes');
   return (
@@ -192,11 +225,13 @@ export default function SettingsPage() {
         <button className={`tab ${tab === 'db' ? 'active' : ''}`} onClick={() => setTab('db')}>Databases</button>
         <button className={`tab ${tab === 'keys' ? 'active' : ''}`} onClick={() => setTab('keys')}>API Keys</button>
         <button className={`tab ${tab === 'rbac' ? 'active' : ''}`} onClick={() => setTab('rbac')}>RBAC & Audit</button>
+        <button className={`tab ${tab === 'telemetry' ? 'active' : ''}`} onClick={() => setTab('telemetry')}>Telemetry</button>
       </div>
       {tab === 'nodes' && <NodesPanel />}
       {tab === 'db' && <DbPanel />}
       {tab === 'keys' && <KeysPanel />}
       {tab === 'rbac' && <RbacPanel />}
+      {tab === 'telemetry' && <TelemetryPanel />}
     </div>
   );
 }

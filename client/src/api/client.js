@@ -10,7 +10,7 @@ export async function api(path, options = {}) {
     throw new Error(body.error || `Request failed: ${res.status}`);
   }
   const ct = res.headers.get('Content-Type') || '';
-  if (ct.includes('text/csv')) return res.text();
+  if (ct.includes('text/')) return res.text();
   return res.json();
 }
 
