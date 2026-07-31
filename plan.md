@@ -55,45 +55,45 @@ The UI should follow a standard, predictable enterprise SaaS layout to minimize 
 ### 1. The Dashboard (Command Center)
 > **UX Principle:** *Glanceability.* The NOC needs to know if the system is healthy in under 3 seconds.
 
-- [ ] **Auth Health:** Real-time line chart of `Access-Accept` vs. `Access-Reject`.
-- [ ] **Top Reject Reasons:** Pie chart (e.g., "Invalid Password", "Unknown User", "Certificate Expired").
-- [ ] **Active Sessions:** Gauge showing current concurrent connections.
-- [ ] **NAS Health:** List of NAS devices with latency and packet-loss indicators.
+- [x] **Auth Health:** Real-time line chart of `Access-Accept` vs. `Access-Reject`.
+- [x] **Top Reject Reasons:** Pie chart (e.g., "Invalid Password", "Unknown User", "Certificate Expired").
+- [x] **Active Sessions:** Gauge showing current concurrent connections.
+- [x] **NAS Health:** List of NAS devices with latency and packet-loss indicators.
 
 ### 2. NAS / Client Management
 > **UX Principle:** *Guided Onboarding.* Adding a new switch or AP should not require reading the manual.
 
-- [ ] **Add NAS Wizard:** Step-by-step form (IP/Subnet $\rightarrow$ Shared Secret $\rightarrow$ Supported Protocols $\rightarrow$ Default VLAN).
-- [ ] **Connectivity Test:** A "Ping & Auth Test" button that sends a mock `Access-Request` to verify the NAS is communicating correctly.
-- [ ] **Visual Topology:** A simple network map showing NAS devices and their linked RADIUS servers (for HA setups).
+- [x] **Add NAS Wizard:** Step-by-step form (IP/Subnet $\rightarrow$ Shared Secret $\rightarrow$ Supported Protocols $\rightarrow$ Default VLAN).
+- [x] **Connectivity Test:** A "Ping & Auth Test" button that sends a mock `Access-Request` to verify the NAS is communicating correctly.
+- [x] **Visual Topology:** A simple network map showing NAS devices and their linked RADIUS servers (for HA setups).
 
 ### 3. Identity & Access Management (IAM)
 > **UX Principle:** *Contextual Data.* Don't make the user jump between tabs to understand a user's state.
 
-- [ ] **Unified User Profiles:** Clicking a user shows a timeline: Profile details $\rightarrow$ Recent Auth Attempts $\rightarrow$ Active Sessions $\rightarrow$ Assigned VLANs/Policies.
-- [ ] **Bulk Import/Export:** CSV/JSON upload for MAC-auth or batch user creation.
-- [ ] **Group-Based Policies:** Drag-and-drop interface to assign users to groups, which inherit specific RADIUS attributes (e.g., `Tunnel-Private-Group-Id` for VLANs).
+- [x] **Unified User Profiles:** Clicking a user shows a timeline: Profile details $\rightarrow$ Recent Auth Attempts $\rightarrow$ Active Sessions $\rightarrow$ Assigned VLANs/Policies.
+- [x] **Bulk Import/Export:** CSV/JSON upload for MAC-auth or batch user creation.
+- [x] **Group-Based Policies:** Drag-and-drop interface to assign users to groups, which inherit specific RADIUS attributes (e.g., `Tunnel-Private-Group-Id` for VLANs).
 
 ### 4. Visual Policy Builder (The `unlang` Abstraction)
 > **UX Principle:** *Progressive Disclosure.* Hide the complexity of `unlang` unless the user explicitly asks for it.
 
-- [ ] **Basic Mode:** Visual "If/Then/Else" flowchart builder. *(e.g., IF NAS IP = 10.0.0.5 AND User-Group = "Guest" THEN assign VLAN 20).*
-- [ ] **Advanced Mode:** Syntax-highlighted code editor with auto-complete and real-time validation for native `unlang` editing.
-- [ ] **Sandbox/Test:** A "Dry Run" button to test the policy against mock RADIUS packets before applying to the live cluster.
+- [x] **Basic Mode:** Visual "If/Then/Else" flowchart builder. *(e.g., IF NAS IP = 10.0.0.5 AND User-Group = "Guest" THEN assign VLAN 20).*
+- [x] **Advanced Mode:** Syntax-highlighted code editor with auto-complete and real-time validation for native `unlang` editing.
+- [x] **Sandbox/Test:** A "Dry Run" button to test the policy against mock RADIUS packets before applying to the live cluster.
 
 ### 5. Certificate Management (PKI)
 > **UX Principle:** *Demystifying Cryptography.* Make PKI accessible to network admins, not just security cryptographers.
 
-- [ ] **Visual Lifecycle:** Timelines showing when the Root CA, Server Cert, and Client Certs expire.
-- [ ] **Automated Renewal:** Toggle switches for Let's Encrypt / ACME integrations for server certs.
-- [ ] **User Cert Generator:** Generate and download `.p12` or `.pem` profiles for 802.1X TLS (EAP-TLS) authentication with a single click.
+- [x] **Visual Lifecycle:** Timelines showing when the Root CA, Server Cert, and Client Certs expire.
+- [x] **Automated Renewal:** Toggle switches for Let's Encrypt / ACME integrations for server certs.
+- [x] **User Cert Generator:** Generate and download `.p12` or `.pem` profiles for 802.1X TLS (EAP-TLS) authentication with a single click.
 
 ### 6. The Live Troubleshooter (Killer Feature)
 > **UX Principle:** *Actionable Telemetry.* Turn raw logs into actionable insights.
 
-- [ ] **Parsed Live Logs:** Structured, color-coded table of RADIUS packets. Expandable rows show raw RADIUS attributes.
-- [ ] **Auth Simulator:** Built-in `radtest` UI. Select NAS, enter credentials, choose EAP method, and fire a test packet. Shows the exact step-by-step server decision tree.
-- [ ] **Session Killer:** Ability to send a CoA (Change of Authorization) or Disconnect message to a NAS to forcefully drop a stuck session.
+- [x] **Parsed Live Logs:** Structured, color-coded table of RADIUS packets. Expandable rows show raw RADIUS attributes.
+- [x] **Auth Simulator:** Built-in `radtest` UI. Select NAS, enter credentials, choose EAP method, and fire a test packet. Shows the exact step-by-step server decision tree.
+- [x] **Session Killer:** Ability to send a CoA (Change of Authorization) or Disconnect message to a NAS to forcefully drop a stuck session.
 
 ---
 
