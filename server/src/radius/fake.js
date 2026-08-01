@@ -56,9 +56,11 @@ export function createFakeVm() {
       if (command.includes('systemctl status')) return { code: 0, stdout: SYSTEMD_RUNNING, stderr: '' };
       if (command.includes('systemctl restart')) return { code: 0, stdout: '', stderr: '' };
       if (command.includes('-C')) {
-        return vm.configInvalid
-          ? { code: 1, stdout: CONFIG_ERROR, stderr: '' }
-          : { code: 0, stdout: CONFIG_OK, stderr: '' };
+        return vm.failConfigCheck
+          ? { code: 127, stdout: '', stderr: 'bash: line 1: sudofreeradius: command not found' }
+          : vm.configInvalid
+            ? { code: 1, stdout: CONFIG_ERROR, stderr: '' }
+            : { code: 0, stdout: CONFIG_OK, stderr: '' };
       }
       if (command.startsWith('tail ')) return { code: 0, stdout: LOG_LINES, stderr: '' };
       if (command.includes('radclient')) return { code: 0, stdout: RADC_AUTH_ACCEPT, stderr: '' };

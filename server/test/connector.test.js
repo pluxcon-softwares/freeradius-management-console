@@ -30,6 +30,40 @@ test('parseSystemctlStatus: stopped and failed', () => {
   assert.equal(parseSystemctlStatus('Active: failed (Result: exit-code) since').status, 'failed');
 });
 
+test('parseRadclient: real radclient -x output format (Received Access-Reject Id ...)', () => {
+  const out = [
+    'Sent Access-Request Id 62 from 0.0.0.0:34719 to 127.0.0.1:1812 length 66',
+    '\tUser-Name = "testuser"',
+    '\tUser-Password = "testpass"',
+    'Received Access-Reject Id 62 from 127.0.0.1:1812 to 127.0.0.1:34719 length 38',
+    '\tMessage-Authenticator = 0x6adb83fef89b90977253159113be7822',
+  ].join('\n');
+  const r = parseRadclient(out);
+  assert.equal(r.type, 'Access-Reject');
+  assert.ok(r.attributes.some(a => a[0] === 'Message-Authenticator'));
+});
+
+test('parseRadiusdC: Debian Info/Skipping lines are not errors', () => {
+  const out = [
+    'Sat Aug  1 01:29:21 2026 : Warning: Ignoring "sql" (see raddb/mods-available/README.rst)',
+    'Sat Aug  1 01:29:21 2026 : Info:  # Skipping contents of \'if\' as it is always \'false\' -- /etc/freeradius/3.0/sites-enabled/inner-tunnel:366',
+    'Sat Aug  1 01:29:21 2026 : Info: Loaded virtual server default',
+  ].join('\n');
+  const r = parseRadiusdC(out);
+  assert.equal(r.valid, true);
+  assert.equal(r.errors.length, 0);
+  assert.ok(r.warnings.length >= 1);
+});
+
+test('configCheck: nonzero exit marks config invalid', async () => {
+  const vm = createFakeVm();
+  const conn = makeConnector(vm);
+  vm.failConfigCheck = true;
+  const r = await conn.configCheck();
+  assert.equal(r.valid, false);
+  assert.equal(r.mode, 'real');
+});
+
 test('parseRadiusdC: valid config with warnings', () => {
   const out = 'Reading config file /etc/freeradius/3.0/radiusd.conf\nConfiguration is OK';
   const r = parseRadiusdC(out);

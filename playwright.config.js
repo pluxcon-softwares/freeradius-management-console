@@ -18,6 +18,6 @@ export default defineConfig({
     url: 'http://localhost:4000/api/health',
     reuseExistingServer: false,
     timeout: 30000,
-    env: { RADIUS_DB: 'e2e-test.db' },
+    env: { RADIUS_DB: 'e2e-test.db', FR_MODE: 'mock', FR_EXEC: 'fake' },
   },
 });

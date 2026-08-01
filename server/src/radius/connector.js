@@ -42,11 +42,14 @@ export class FreeRadiusConnector {
       return { mode: 'mock', valid: true, checkedAt: new Date().toISOString(), errors: [], warnings: [] };
     }
     const bin = this.cfg.bin || this.cfg.service;
-    const { stdout, code } = await this.exec()(`${this.cfg.sudo}${bin} -C`);
+    const { stdout, stderr, code } = await this.exec()(`${this.cfg.sudo}${bin} -C`);
     const parsed = parseRadiusdC(stdout);
+    const errors = code === 0
+      ? parsed.errors
+      : [...parsed.errors, { file: 'config', message: (stderr.trim() || 'config check failed').slice(0, 200) }];
     return {
       mode: 'real', code, checkedAt: new Date().toISOString(),
-      valid: parsed.valid, errors: parsed.errors, warnings: parsed.warnings,
+      valid: code === 0 && errors.length === 0, errors, warnings: parsed.warnings,
     };
   }
 
@@ -76,7 +79,7 @@ export class FreeRadiusConnector {
   async simulateAuth(payload = {}) {
     if (!this.real) return engine.simulateAuth(payload);
     const { username = 'test', password = '', nasIp, mac = '00:00:00:00:00:00', eapMethod } = payload;
-    const target = nasIp || this.cfg.host;
+    const target = nasIp || '127.0.0.1';
     const lines = [
       `User-Name = "${username}"`,
       `User-Password = "${password}"`,

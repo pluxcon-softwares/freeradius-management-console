@@ -18,17 +18,13 @@ export function parseRadiusdC(output) {
   const warnings = [];
   const lines = output.split('\n');
   for (const line of lines) {
-    if (!line.trim()) continue;
-    if (/warning/i.test(line)) {
+    const text = line.trim();
+    if (!text) continue;
+    if (/\bError\b|Failed|Unknown attribute|cannot|invalid|Syntax error|parse error/i.test(line)) {
       const m = line.match(FILE_LINE_RE);
-      warnings.push(m ? { file: m[1], line: Number(m[2]), message: m[3] || line.trim() } : { message: line.trim() });
-      continue;
-    }
-    const m = line.match(FILE_LINE_RE);
-    if (m) {
-      const file = m[1].trim();
-      const isError = !/config(uration)?\s+(file|ok)|loading|including|welcome|debug|modules|reading/i.test(line);
-      if (isError) errors.push({ file, line: Number(m[2]), message: m[3] || line.trim() });
+      errors.push({ file: m?.[1]?.trim() || 'config', line: m ? Number(m[2]) : undefined, message: text });
+    } else if (/Warning|Skipping|Notice/i.test(line)) {
+      warnings.push(text);
     }
   }
   const valid = errors.length === 0;
@@ -36,9 +32,11 @@ export function parseRadiusdC(output) {
 }
 
 export function parseRadclient(output) {
-  const received = (output.match(/Received response ID \d+, code = (Access-\w+)/) || [])[1];
+  const received = (output.match(/Received (?:response ID \d+, code = )?(Access-\w+)/) || [])[1];
+  const receivedIdx = output.search(/Received (?:response ID \d+, code = )?(Access-\w+)/);
+  const body = receivedIdx >= 0 ? output.slice(receivedIdx) : '';
   const attributes = [];
-  for (const line of output.split('\n')) {
+  for (const line of body.split('\n')) {
     const m = line.match(/^\s+([A-Za-z0-9:.-]+)\s*=\s*(.*?)\s*$/);
     if (m) attributes.push([m[1].split(':')[0], m[2].replace(/^"(.*)"$/, '$1')]);
   }

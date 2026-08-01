@@ -28,7 +28,7 @@ export const connectorConfig = {
   sshUser: process.env.FR_SSH_USER || 'root',
   sshKey: process.env.FR_SSH_KEY || '',
   sshPassword: process.env.FR_SSH_PASSWORD || '',
-  sudo: process.env.FR_SUDO_PREFIX || '',
+  sudo: (() => { const s = process.env.FR_SUDO_PREFIX || ''; return s && !s.endsWith(' ') ? `${s} ` : s; })(),
   service: process.env.FR_SERVICE_NAME || 'radiusd',
   bin: process.env.FR_BIN || process.env.FR_SERVICE_NAME || 'radiusd',
   radiusLog: process.env.FR_RADIUS_LOG || '/var/log/freeradius/radius.log',
