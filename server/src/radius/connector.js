@@ -1,6 +1,7 @@
 import { engine } from '../engine.js';
 import { connectorConfig } from '../config.js';
 import { createSshExec } from './ssh.js';
+import { createLocalExec } from './local.js';
 import { createFakeVm } from './fake.js';
 import { parseSystemctlStatus, parseRadiusdC, parseRadclient, parseRadiusLogLine, parsePing } from './parsers.js';
 
@@ -17,9 +18,13 @@ export class FreeRadiusConnector {
 
   exec() {
     if (!this._exec) {
-      this._exec = this.cfg.execType === 'fake'
-        ? (this._fakeVm = createFakeVm()).exec
-        : createSshExec(this.cfg);
+      if (this.cfg.execType === 'fake') {
+        this._exec = (this._fakeVm = createFakeVm()).exec;
+      } else if (this.cfg.execType === 'local') {
+        this._exec = createLocalExec(this.cfg);
+      } else {
+        this._exec = createSshExec(this.cfg);
+      }
     }
     return this._exec;
   }

@@ -4,10 +4,15 @@ A full-stack management and monitoring console for FreeRADIUS. Ships with a **mo
 
 ## Connecting to a real FreeRADIUS server
 
-The backend runs in `mock` mode by default. To drive a real FreeRADIUS install over SSH:
+The backend runs in `mock` mode by default. Two ways to drive a real FreeRADIUS install:
 
-1. Copy `server/.env.example` → `server/.env` and fill in `FR_SSH_HOST`, `FR_SSH_USER`, `FR_SSH_KEY` (recommended) or password, `FR_RADIUS_SECRET`, and adjust `FR_SERVICE_NAME` / `FR_RADIUS_LOG` if your distro differs (Debian/Ubuntu `freeradius` vs RHEL `radiusd`).
-2. Set `FR_MODE=real` and restart the server.
+**Option A — same host (no SSH).** Install the console directly on the FreeRADIUS machine (it just needs Node.js), then set `FR_MODE=real` and `FR_EXEC=local`. All commands (`systemctl`, `radiusd -C`, `tail`, `radclient`, `ping`) run locally. Run the app as root or set `FR_SUDO_PREFIX=sudo `:
+
+```sh
+FR_MODE=real FR_EXEC=local node server/src/index.js
+```
+
+**Option B — remote host over SSH.** Copy `server/.env.example` → `server/.env`, fill in `FR_SSH_HOST`, `FR_SSH_USER`, `FR_SSH_KEY` (recommended) or password, `FR_RADIUS_SECRET`, and adjust `FR_SERVICE_NAME` / `FR_RADIUS_LOG` if your distro differs (Debian/Ubuntu `freeradius` vs RHEL `radiusd`). Set `FR_MODE=real`:
 
 ```sh
 FR_MODE=real FR_EXEC=ssh node server/src/index.js

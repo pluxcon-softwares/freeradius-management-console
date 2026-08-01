@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { parseSystemctlStatus, parseRadiusdC, parseRadclient, parseRadiusLogLine, parsePing } from '../src/radius/parsers.js';
 import { FreeRadiusConnector } from '../src/radius/connector.js';
 import { createFakeVm } from '../src/radius/fake.js';
+import { createLocalExec } from '../src/radius/local.js';
 
 function makeConnector(vm, overrides = {}) {
   const cfg = {
@@ -90,6 +91,20 @@ test('connector: mock mode delegates to engine', async () => {
   const st = await conn.serviceStatus();
   assert.equal(st.status, 'running');
   assert.equal(conn.mode, 'mock');
+});
+
+test('local transport runs commands on the same host', async () => {
+  const local = createLocalExec({});
+  const res = await local(`node -e "process.stdout.write('local-ok')"`);
+  assert.equal(res.code, 0);
+  assert.equal(res.stdout.trim(), 'local-ok');
+});
+
+test('local transport supports stdin for radclient-style packets', async () => {
+  const local = createLocalExec({});
+  const res = await local(`node -e "let d='';process.stdin.on('data',c=>d+=c);process.stdin.on('end',()=>process.stdout.write(d.trim()))"`, { stdin: 'User-Name = "jdoe"' });
+  assert.equal(res.code, 0);
+  assert.equal(res.stdout, 'User-Name = "jdoe"');
 });
 
 test('connector: real serviceStatus parses systemd output', async () => {

@@ -22,7 +22,7 @@ loadEnv();
 
 export const connectorConfig = {
   mode: process.env.FR_MODE || 'mock',              // 'mock' | 'real'
-  execType: process.env.FR_EXEC || 'ssh',           // 'ssh' | 'fake' (fake = simulated VM for tests/demo)
+  execType: process.env.FR_EXEC || 'ssh',           // 'ssh' | 'local' | 'fake'
   host: process.env.FR_SSH_HOST || '192.168.56.101',
   sshPort: Number(process.env.FR_SSH_PORT || 22),
   sshUser: process.env.FR_SSH_USER || 'root',
