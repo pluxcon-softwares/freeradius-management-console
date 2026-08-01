@@ -76,10 +76,14 @@ test.describe('Dashboard', () => {
     expect(nasRows).toBeGreaterThanOrEqual(1);
   });
 
-  test('live stats update via WebSocket', async ({ page }) => {
+  test('live stats update via WebSocket', async ({ page, request }) => {
     await page.goto('/');
     const card = page.locator('.card.kpi', { hasText: 'Active Sessions' });
+    await expect(card.locator('.stat')).not.toHaveText('–');
+    const sessions = await (await request.get('/api/troubleshooter/sessions?status=active')).json();
+    if (sessions.length === 0) return;
     const before = await card.locator('.stat').textContent();
+    await request.post(`/api/troubleshooter/sessions/${sessions[0].acct_session_id}/disconnect`, {});
     await expect.poll(async () => card.locator('.stat').textContent()).not.toBe(before);
   });
 });

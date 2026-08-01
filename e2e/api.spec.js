@@ -9,6 +9,7 @@ test.describe('System health & bootstrap', () => {
     const body = await res.json();
     expect(body.ok).toBe(true);
     expect(body.service).toBe('running');
+    expect(body.mode).toBe('mock');
     expect(typeof body.activeSessions).toBe('number');
   });
 
@@ -354,6 +355,13 @@ test.describe('Service', () => {
 
     const after = await (await request.get('/api/service/status')).json();
     expect(after.status).toBe('running');
+  });
+
+  test('config-check reports valid in mock mode', async ({ request }) => {
+    const check = await (await request.get('/api/service/config-check')).json();
+    expect(check.valid).toBe(true);
+    expect(check.mode).toBe('mock');
+    expect(Array.isArray(check.errors)).toBe(true);
   });
 
   test('metrics endpoint exposes Prometheus text counters', async ({ request }) => {

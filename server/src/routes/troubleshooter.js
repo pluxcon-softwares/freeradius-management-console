@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { db } from '../schema.js';
 import { engine } from '../engine.js';
+import { connector } from '../radius/connector.js';
 
 export const troubleshooterRouter = Router();
 
@@ -32,7 +33,7 @@ troubleshooterRouter.get('/reasons', (req, res) => {
 });
 
 troubleshooterRouter.post('/simulate', async (req, res) => {
-  const result = await engine.simulateAuth(req.body || {});
+  const result = await connector.simulateAuth(req.body || {});
   res.json(result);
 });
 
@@ -49,15 +50,37 @@ troubleshooterRouter.post('/sessions/:acct/disconnect', (req, res) => {
 
 export const serviceRouter = Router();
 
-serviceRouter.get('/status', (req, res) => {
-  res.json(engine.serviceState);
+serviceRouter.get('/status', async (req, res) => {
+  try {
+    const st = await connector.serviceStatus();
+    res.json({ ...st, mode: connector.mode });
+  } catch (e) {
+    res.status(502).json({ error: `FreeRADIUS host unreachable: ${e.message}` });
+  }
 });
 
 serviceRouter.post('/restart', async (req, res) => {
-  const result = await engine.restartService();
-  res.json(result);
+  try {
+    const result = await connector.restartService();
+    res.json({ ...result, mode: connector.mode });
+  } catch (e) {
+    const status = e.status || 502;
+    res.status(status).json({ error: e.message, configCheck: e.configCheck });
+  }
 });
 
-serviceRouter.get('/live-logs', (req, res) => {
-  res.json(engine.liveLogs.slice(-200));
+serviceRouter.get('/config-check', async (req, res) => {
+  try {
+    res.json(await connector.configCheck());
+  } catch (e) {
+    res.status(502).json({ error: `FreeRADIUS host unreachable: ${e.message}` });
+  }
+});
+
+serviceRouter.get('/live-logs', async (req, res) => {
+  try {
+    res.json(await connector.fetchLogs(200));
+  } catch (e) {
+    res.status(502).json({ error: `FreeRADIUS host unreachable: ${e.message}` });
+  }
 });

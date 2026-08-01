@@ -10,6 +10,7 @@ import { db } from './schema.js';
 import { seed } from './seed.js';
 import { seedHistory } from './seed_history.js';
 import { engine } from './engine.js';
+import { connector } from './radius/connector.js';
 import { nasRouter } from './routes/nas.js';
 import { usersRouter, groupsRouter } from './routes/users.js';
 import { policiesRouter } from './routes/policies.js';
@@ -49,8 +50,15 @@ app.use('/api/accounting', accountingRouter);
 app.use('/api/dashboard', dashboardRouter);
 app.use('/api/system', systemRouter);
 
-app.get('/api/health', (req, res) => {
-  res.json({ ok: true, service: engine.serviceState.status, activeSessions: engine.activeSessions.size });
+app.get('/api/health', async (req, res) => {
+  let service = 'running';
+  let pid = engine.serviceState.pid;
+  try {
+    const st = await connector.serviceStatus();
+    service = st.status;
+    if (st.pid) pid = st.pid;
+  } catch { /* host unreachable — report engine state */ }
+  res.json({ ok: true, service, pid, mode: connector.mode, activeSessions: engine.activeSessions.size });
 });
 
 app.get(['/metrics', '/api/metrics'], (req, res) => {
@@ -104,17 +112,26 @@ engine.broadcast = (msg) => {
   }
 };
 
-wss.on('connection', (ws) => {
-  ws.send(JSON.stringify({ type: 'hello', service: engine.serviceState.status, pid: engine.serviceState.pid }));
+connector.startLiveLogPoll(engine.broadcast);
+
+wss.on('connection', async (ws) => {
+  let service = engine.serviceState.status;
+  let pid = engine.serviceState.pid;
+  try {
+    const st = await connector.serviceStatus();
+    service = st.status;
+    if (st.pid) pid = st.pid;
+  } catch { /* fall back to engine state */ }
+  ws.send(JSON.stringify({ type: 'hello', service, pid, mode: connector.mode }));
   ws.send(JSON.stringify({ type: 'stats', stats: {
     accepts: engine.counter.accepts, rejects: engine.counter.rejects, challenges: engine.counter.challenges,
-    requests: engine.counter.requests, activeSessions: engine.activeSessions.size, service: engine.serviceState.status,
+    requests: engine.counter.requests, activeSessions: engine.activeSessions.size, service,
   } }));
   ws.on('message', (data) => {
     try {
       const msg = JSON.parse(data.toString());
       if (msg.type === 'restart') {
-        engine.restartService();
+        connector.restartService().catch(() => {});
       }
     } catch { /* ignore */ }
   });

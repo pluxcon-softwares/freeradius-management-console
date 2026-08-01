@@ -26,9 +26,9 @@ const NAV = [
 ];
 
 function useLiveService() {
-  const [service, setService] = useState({ status: 'running', pid: null });
+  const [service, setService] = useState({ status: 'running', pid: null, mode: null });
   useWebSocket((msg) => {
-    if (msg.type === 'hello') setService({ status: msg.service, pid: msg.pid });
+    if (msg.type === 'hello') setService({ status: msg.service, pid: msg.pid, mode: msg.mode });
     if (msg.type === 'service') setService((s) => ({ ...s, ...msg.state }));
     if (msg.type === 'stats') setService((s) => ({ ...s, ...(msg.stats?.service ? { status: msg.stats.service } : {}) }));
   });
@@ -138,7 +138,7 @@ function Layout() {
         <header className="topbar">
           <GlobalSearch />
           <span className="spacer" />
-          <div className="status-pill"><span className={`dot ${tone}`} />{statusLabel}</div>
+          <div className="status-pill"><span className={`dot ${tone}`} />{statusLabel}{service.mode === 'real' && <span className="pill" style={{ marginLeft: 6, color: 'var(--cyan)', borderColor: 'var(--cyan)' }}>LIVE</span>}</div>
           <div className="status-pill"><span className="dot blue" />{health.activeSessions ?? 0} sessions</div>
           <button className="tb-btn" onClick={() => {
             api('/service/restart', { method: 'POST' }).catch(() => {});

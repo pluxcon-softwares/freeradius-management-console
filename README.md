@@ -1,6 +1,26 @@
 # FreeRADIUS Console
 
-A full-stack management and monitoring console for FreeRADIUS, built with a **mock/simulated** FreeRADIUS engine (Node + Express + WebSocket + SQLite) and a React SPA. Authored from `plan.md` (personas, IA, and feature list).
+A full-stack management and monitoring console for FreeRADIUS. Ships with a **mock/simulated** FreeRADIUS engine (Node + Express + WebSocket + SQLite) so everything runs out of the box, and a **real-server connector** that transparently talks to a live FreeRADIUS host over SSH when configured. React SPA front end, authored from `plan.md`.
+
+## Connecting to a real FreeRADIUS server
+
+The backend runs in `mock` mode by default. To drive a real FreeRADIUS install over SSH:
+
+1. Copy `server/.env.example` → `server/.env` and fill in `FR_SSH_HOST`, `FR_SSH_USER`, `FR_SSH_KEY` (recommended) or password, `FR_RADIUS_SECRET`, and adjust `FR_SERVICE_NAME` / `FR_RADIUS_LOG` if your distro differs (Debian/Ubuntu `freeradius` vs RHEL `radiusd`).
+2. Set `FR_MODE=real` and restart the server.
+
+```sh
+FR_MODE=real FR_EXEC=ssh node server/src/index.js
+```
+
+In `real` mode these features hit the live server (falling back to the mock automatically in `mock` mode):
+
+- **Service status / restart / config check** — `systemctl status radiusd`, `radiusd -C` validation (restart is refused if the config is invalid), `systemctl restart`
+- **Live logs** — tails `radius.log` over SSH into the Troubleshooter live feed
+- **Auth Simulator** — sends a real `radclient` `Access-Request` and parses the actual response
+- **NAS connectivity test** — real `ping`
+
+The topbar shows a **LIVE** badge when the app is bound to a real server. For a VM-less smoke test of the real code paths, use `FR_EXEC=fake` (a simulated FreeRADIUS host).
 
 ## Features
 
@@ -56,17 +76,25 @@ npm run test:e2e:ui   # browser UI tests only
 
 Tests use an isolated database (`e2e-test.db`) that is reset before each run.
 
+Server unit tests (connector parsing + real-mode orchestration, via Node's built-in test runner):
+
+```sh
+npm test --prefix server
+```
+
 ## Layout
 
 ```
 client/          React + Vite SPA
   src/pages/     Dashboard, NAS, Users, Policies, Certificates, Troubleshooter, Accounting, Settings
   src/components/ui.jsx, charts.jsx
-server/          Node/Express mock FreeRADIUS engine
+server/          Node/Express mock FreeRADIUS engine + real-server connector
   src/engine.js  simulated auth engine, live traffic, sessions, CoA, service restart
+  src/radius/    connector (ssh.js transport, fake.js simulated VM, parsers.js, connector.js)
   src/routes/    REST routers per module
   src/schema.js  SQLite schema (node:sqlite)
   src/seed.js    pristine seed data
+  test/          connector + parser unit tests (node --test)
 e2e/             Playwright specs (api.spec.js, ui.spec.js) + global-setup
 plan.md          the original feature plan this console implements
 ```
