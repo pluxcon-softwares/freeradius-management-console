@@ -1,0 +1,27 @@
+# Install: copy to /etc/systemd/system/freeradius-console.service
+# then: systemctl daemon-reload && systemctl enable --now freeradius-console
+#
+# Adjust WorkingDirectory / ExecStart paths to where you deployed the console.
+[Unit]
+Description=FreeRADIUS management console
+After=network.target freeradius.service
+Wants=freeradius.service
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/freeradius-console
+Environment=FR_MODE=real
+Environment=FR_EXEC=local
+Environment=FR_SERVICE_NAME=freeradius
+Environment=FR_BIN=freeradius
+Environment=FR_RADIUS_SECRET=CHANGE_ME
+Environment=PORT=3000
+# If not running as root, grant passwordless sudo for freeradius + systemctl:
+#   Environment=FR_SUDO_PREFIX=sudo
+ExecStart=/usr/bin/node /opt/freeradius-console/server/src/index.js
+Restart=on-failure
+RestartSec=3
+User=root
+
+[Install]
+WantedBy=multi-user.target

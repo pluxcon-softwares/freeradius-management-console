@@ -30,6 +30,7 @@ export const connectorConfig = {
   sshPassword: process.env.FR_SSH_PASSWORD || '',
   sudo: process.env.FR_SUDO_PREFIX || '',
   service: process.env.FR_SERVICE_NAME || 'radiusd',
+  bin: process.env.FR_BIN || process.env.FR_SERVICE_NAME || 'radiusd',
   radiusLog: process.env.FR_RADIUS_LOG || '/var/log/freeradius/radius.log',
   secret: process.env.FR_RADIUS_SECRET || '',
   authPort: Number(process.env.FR_RADIUS_AUTH_PORT || 1812),

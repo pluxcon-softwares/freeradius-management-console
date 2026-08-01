@@ -41,7 +41,8 @@ export class FreeRadiusConnector {
     if (!this.real) {
       return { mode: 'mock', valid: true, checkedAt: new Date().toISOString(), errors: [], warnings: [] };
     }
-    const { stdout, code } = await this.exec()(`${this.cfg.sudo}radiusd -C`);
+    const bin = this.cfg.bin || this.cfg.service;
+    const { stdout, code } = await this.exec()(`${this.cfg.sudo}${bin} -C`);
     const parsed = parseRadiusdC(stdout);
     return {
       mode: 'real', code, checkedAt: new Date().toISOString(),

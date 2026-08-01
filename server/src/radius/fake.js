@@ -55,7 +55,7 @@ export function createFakeVm() {
       calls.push({ command, stdin: opts.stdin });
       if (command.includes('systemctl status')) return { code: 0, stdout: SYSTEMD_RUNNING, stderr: '' };
       if (command.includes('systemctl restart')) return { code: 0, stdout: '', stderr: '' };
-      if (command.includes('radiusd -C')) {
+      if (command.includes('-C')) {
         return vm.configInvalid
           ? { code: 1, stdout: CONFIG_ERROR, stderr: '' }
           : { code: 0, stdout: CONFIG_OK, stderr: '' };

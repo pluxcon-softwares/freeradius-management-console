@@ -6,13 +6,21 @@ A full-stack management and monitoring console for FreeRADIUS. Ships with a **mo
 
 The backend runs in `mock` mode by default. Two ways to drive a real FreeRADIUS install:
 
-**Option A — same host (no SSH).** Install the console directly on the FreeRADIUS machine (it just needs Node.js), then set `FR_MODE=real` and `FR_EXEC=local`. All commands (`systemctl`, `radiusd -C`, `tail`, `radclient`, `ping`) run locally. Run the app as root or set `FR_SUDO_PREFIX=sudo `:
+**Option A — same host (no SSH) — recommended.** Install the console directly on the FreeRADIUS machine:
+
+1. Install Node.js 18+ (`apt install nodejs` on Debian/Ubuntu) and the RADIUS client tools (`apt install freeradius-utils` provides `radclient`).
+2. Copy this repo onto the server (e.g. `/opt/freeradius-console`), then `npm install` and `npm run build --prefix client`.
+3. Deploy as a systemd service: copy `server/freeradius-console.service.example` → `/etc/systemd/system/freeradius-console.service`, set `FR_SERVICE_NAME=freeradius`/`FR_BIN=freeradius` for Debian (or `radiusd` for RHEL), set `FR_RADIUS_SECRET`, then `systemctl enable --now freeradius-console`.
+4. For ad-hoc runs instead of systemd:
 
 ```sh
-FR_MODE=real FR_EXEC=local node server/src/index.js
+cd /opt/freeradius-console
+FR_MODE=real FR_EXEC=local FR_SERVICE_NAME=freeradius FR_BIN=freeradius FR_RADIUS_SECRET=yoursecret node server/src/index.js
 ```
 
-**Option B — remote host over SSH.** Copy `server/.env.example` → `server/.env`, fill in `FR_SSH_HOST`, `FR_SSH_USER`, `FR_SSH_KEY` (recommended) or password, `FR_RADIUS_SECRET`, and adjust `FR_SERVICE_NAME` / `FR_RADIUS_LOG` if your distro differs (Debian/Ubuntu `freeradius` vs RHEL `radiusd`). Set `FR_MODE=real`:
+Run as root (or a user with passwordless sudo via `FR_SUDO_PREFIX=sudo `). The Auth Simulator sends its request to `127.0.0.1:1812`, so `FR_RADIUS_SECRET` must match the secret for `127.0.0.1` in `clients.conf`.
+
+**Option B — remote host over SSH.** Copy `server/.env.example` → `server/.env`, fill in `FR_SSH_HOST`, `FR_SSH_USER`, `FR_SSH_KEY` (recommended) or password, `FR_RADIUS_SECRET`, and adjust `FR_SERVICE_NAME` / `FR_BIN` / `FR_RADIUS_LOG` if your distro differs (Debian/Ubuntu `freeradius` vs RHEL `radiusd`). Set `FR_MODE=real`:
 
 ```sh
 FR_MODE=real FR_EXEC=ssh node server/src/index.js
@@ -20,8 +28,8 @@ FR_MODE=real FR_EXEC=ssh node server/src/index.js
 
 In `real` mode these features hit the live server (falling back to the mock automatically in `mock` mode):
 
-- **Service status / restart / config check** — `systemctl status radiusd`, `radiusd -C` validation (restart is refused if the config is invalid), `systemctl restart`
-- **Live logs** — tails `radius.log` over SSH into the Troubleshooter live feed
+- **Service status / restart / config check** — `systemctl status <service>`, `<bin> -C` validation (restart is refused if the config is invalid), `systemctl restart`
+- **Live logs** — tails `radius.log` into the Troubleshooter live feed
 - **Auth Simulator** — sends a real `radclient` `Access-Request` and parses the actual response
 - **NAS connectivity test** — real `ping`
 
