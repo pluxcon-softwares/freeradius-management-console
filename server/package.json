@@ -2,6 +2,7 @@
   "name": "freeradius-console-server",
   "version": "1.0.0",
   "description": "Backend API + WebSocket + SQLite for the FreeRADIUS management console",
+  "author": "Philip Otoo (Pluxcon Softwares)",
   "type": "module",
   "main": "src/index.js",
   "scripts": {

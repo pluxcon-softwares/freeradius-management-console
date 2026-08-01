@@ -2,6 +2,7 @@
   "name": "freeradius-console-client",
   "version": "1.0.0",
   "description": "FreeRADIUS management console SPA",
+  "author": "Philip Otoo (Pluxcon Softwares)",
   "type": "module",
   "private": true,
   "scripts": {

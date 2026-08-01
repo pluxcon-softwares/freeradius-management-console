@@ -2,6 +2,7 @@
   "name": "freeradius-console-e2e",
   "version": "1.0.0",
   "private": true,
+  "author": "Philip Otoo (Pluxcon Softwares)",
   "type": "module",
   "scripts": {
     "test:e2e": "npm run build --prefix client && playwright test",
