@@ -1,8 +1,104 @@
-# FreeRADIUS Console
+# FreeRADIUS Console — Web UI for Managing, Monitoring & Troubleshooting FreeRADIUS
 
-A full-stack management and monitoring console for FreeRADIUS. Ships with a **mock/simulated** FreeRADIUS engine (Node + Express + WebSocket + SQLite) so everything runs out of the box, and a **real-server connector** that transparently talks to a live FreeRADIUS host over SSH when configured. React SPA front end, authored from `plan.md`.
+> **A full-stack FreeRADIUS management console** with a live dashboard, real-time monitoring, RADIUS authentication simulator, and RADIUS server administration — powered by a Node.js + Express + WebSocket + SQLite backend and a React single-page application. Runs out of the box against a built-in simulated engine and connects to a **real FreeRADIUS server** over SSH or as a same-host install.
 
-## Connecting to a real FreeRADIUS server
+<p align="center">
+  <img src="https://img.shields.io/badge/Node.js-18%2B-339933?logo=node.js&logoColor=white" alt="Node.js 18+">
+  <img src="https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=white" alt="React 18">
+  <img src="https://img.shields.io/badge/Express-4-000000?logo=express&logoColor=white" alt="Express 4">
+  <img src="https://img.shields.io/badge/WebSocket-realtime-4FC08D" alt="WebSocket real-time updates">
+  <img src="https://img.shields.io/badge/SQLite-node%3A%3Asqlite-003B57?logo=sqlite&logoColor=white" alt="SQLite">
+  <img src="https://img.shields.io/badge/tests-Playwright%20E2E%20%2B%20unit-2EAD33?logo=playwright&logoColor=white" alt="Playwright E2E + unit tests">
+</p>
+
+---
+
+## Table of Contents
+
+- [About](#about)
+- [Key Features](#key-features)
+- [Use Cases](#use-cases)
+- [Tech Stack](#tech-stack)
+- [Getting Started](#getting-started)
+- [Connecting to a Real FreeRADIUS Server](#connecting-to-a-real-freeradius-server)
+- [Tests](#tests)
+- [Project Layout](#project-layout)
+- [Contributing](#contributing)
+
+---
+
+## About
+
+**FreeRADIUS Console** is a web-based management, monitoring and troubleshooting platform for [FreeRADIUS](https://freeradius.org/) — the world's most widely deployed open-source RADIUS server. It gives network administrators, ISPs, and enterprise IT teams a visual interface to manage **RADIUS authentication**, **AAA** (Authentication, Authorization, Accounting), NAS devices, policies, certificates, and user identities.
+
+The console ships with a **mock/simulated FreeRADIUS engine** so the entire UI works with zero setup — no RADIUS server required. When you're ready, a built-in **real-server connector** transparently manages a live FreeRADIUS host:
+
+- **SSH transport** — manage a remote FreeRADIUS server over SSH (key-based auth).
+- **Same-host (local) transport** — install the console directly on the FreeRADIUS machine; no SSH needed.
+- **Automatic fallback** — in `mock` mode every screen works against the simulated engine; in `real` mode the same screens drive the live server.
+
+A **LIVE badge** appears in the top bar whenever the app is bound to a real FreeRADIUS server.
+
+## Key Features
+
+- **Dashboard** — live RADIUS authentication traffic chart, top reject reasons, active-sessions gauge, NAS health, and cluster status with real-time WebSocket updates.
+- **Clients (NAS) Management** — step-by-step NAS add wizard, ping & auth connectivity tests, and a visual network topology map.
+- **Identity & Access Management** — unified user profiles with full timelines (auth attempts → sessions → policies), CSV/JSON import & export, and drag-and-drop group assignment with RADIUS attributes.
+- **Policies & Routing** — visual if/then/else rule builder plus advanced **unlang** mode, dry-run sandbox against mock packets, and live syntax validation.
+- **Certificates (PKI)** — CA lifecycle management, auto-renew toggles, and one-click EAP-TLS client certificate generation (.p12/.pem).
+- **RADIUS Troubleshooter** — parsed live log table with expandable raw RADIUS attributes, a `radtest`-style **auth simulator** with the full server decision tree, **CoA** (Change-of-Authorization) session killer, and a `radiusd` service console.
+- **RADIUS Accounting** — KPI cards, daily usage charts, and filterable session history.
+- **System Settings** — server cluster nodes, database connections, API keys, RBAC roles, and audit activity.
+- **Global Search** — press `Ctrl+K` to search across users, MAC addresses, sessions, and NAS devices.
+
+## Use Cases
+
+- **Network administrators** — monitor RADIUS authentication in real time and troubleshoot Access-Rejections without SSH'ing into the server.
+- **ISPs & MSPs** — manage subscriber authentication, accounting, and NAS devices from one web console.
+- **Enterprises** — operate FreeRADIUS as a scalable AAA server with EAP-TLS certificate management and policy-based routing.
+- **Developers** — use the built-in simulated engine for RADIUS testing and CI pipelines with no infrastructure required.
+
+## Tech Stack
+
+| Layer      | Technology |
+| ---------- | ---------- |
+| Frontend   | React 18, React Router, Vite (SPA) |
+| Backend    | Node.js 18+, Express, WebSocket (`ws`) |
+| Storage    | SQLite via built-in `node:sqlite` |
+| E2E tests  | Playwright (API + browser UI) |
+| Integration| `ssh`, `systemctl`, `radclient`, `freeradius -C` / `radiusd -C`, `ping`, `tail` |
+
+## Getting Started
+
+### Requirements
+
+- Node.js 18+ (tested on Node 24)
+- Windows / macOS / Linux
+
+### Install dependencies
+
+```sh
+npm install
+npm install --prefix client
+```
+
+### Start the backend (API + WebSocket + built SPA on port 4000)
+
+```sh
+npm run build --prefix client   # once, after UI changes
+node server/src/index.js        # serves the built SPA at http://localhost:4000
+```
+
+### Dev mode with Vite HMR (port 5173, proxied to the API on 4000)
+
+```sh
+node server/src/index.js    # terminal 1
+npm run dev --prefix client # terminal 2 -> http://localhost:5173
+```
+
+The SQLite database is created on first start in `server/data/radius.db`. Delete it to reset to the pristine seed.
+
+## Connecting to a Real FreeRADIUS Server
 
 The backend runs in `mock` mode by default. Two ways to drive a real FreeRADIUS install:
 
@@ -33,49 +129,7 @@ In `real` mode these features hit the live server (falling back to the mock auto
 - **Auth Simulator** — sends a real `radclient` `Access-Request` and parses the actual response
 - **NAS connectivity test** — real `ping`
 
-The topbar shows a **LIVE** badge when the app is bound to a real server. For a VM-less smoke test of the real code paths, use `FR_EXEC=fake` (a simulated FreeRADIUS host).
-
-## Features
-
-- **Dashboard** — live auth traffic chart, top reject reasons, active-sessions gauge, NAS health, cluster status (WebSocket live updates)
-- **Clients (NAS)** — step-by-step add wizard, ping & auth connectivity test, visual topology map
-- **Identity & Access** — unified user profiles (timeline: auth attempts → sessions → policies), CSV import/export, drag-and-drop group assignment with RADIUS attributes
-- **Policies & Routing** — visual if/then/else rule builder + advanced `unlang` mode, dry-run sandbox against mock packets, syntax validation
-- **Certificates (PKI)** — CA card with lifecycle bars, auto-renew toggles, one-click user cert generator (.p12/.pem)
-- **Troubleshooter** — parsed live log table (expandable rows show raw RADIUS attributes), `radtest`-style auth simulator with full server decision tree, CoA session killer, `radiusd` console
-- **Accounting** — KPI cards, daily usage charts, filterable session history
-- **System Settings** — server cluster nodes, database connections, API keys, RBAC roles + audit activity
-- **Global search** — `Ctrl+K` search across users, MACs, sessions, and NAS devices
-
-## Requirements
-
-- Node.js 18+ (tested on Node 24)
-- Windows / macOS / Linux
-
-## Getting started
-
-Install dependencies:
-
-```sh
-npm install
-npm install --prefix client
-```
-
-Start the backend (API + WebSocket + built SPA on port 4000):
-
-```sh
-npm run build --prefix client   # once, after UI changes
-node server/src/index.js        # serves the built SPA at http://localhost:4000
-```
-
-Dev mode with Vite HMR (port 5173, proxied to the API on 4000):
-
-```sh
-node server/src/index.js    # terminal 1
-npm run dev --prefix client # terminal 2 -> http://localhost:5173
-```
-
-The SQLite database is created on first start in `server/data/radius.db`. Delete it to reset to the pristine seed.
+For a VM-less smoke test of the real code paths, use `FR_EXEC=fake` (a simulated FreeRADIUS host).
 
 ## Tests
 
@@ -95,7 +149,7 @@ Server unit tests (connector parsing + real-mode orchestration, via Node's built
 npm test --prefix server
 ```
 
-## Layout
+## Project Layout
 
 ```
 client/          React + Vite SPA
@@ -111,3 +165,11 @@ server/          Node/Express mock FreeRADIUS engine + real-server connector
 e2e/             Playwright specs (api.spec.js, ui.spec.js) + global-setup
 plan.md          the original feature plan this console implements
 ```
+
+## Contributing
+
+Bug reports and feature requests are welcome. Please open an issue or submit a pull request on GitHub.
+
+---
+
+<!-- SEO keywords: FreeRADIUS management console, FreeRADIUS web UI, RADIUS server monitoring, RADIUS authentication, AAA server, network access control, RADIUS dashboard, RADIUS accounting, NAS management, unlang editor, EAP-TLS certificates, radclient, CoA, FreeRADIUS admin panel -->
